@@ -1,0 +1,9 @@
+[
+ {"id":"a","queue":"billing","priority":"normal","action":"route"},
+ {"id":"b","queue":"plans","priority":"high","action":"route"},
+ {"id":"c","queue":"human_review","priority":"high","action":"route"},
+ {"id":"d","queue":"intake","priority":"normal","action":"route"},
+ {"id":"a","action":"duplicate"},
+ {"action":"invalid"},{"action":"invalid"},{"action":"invalid"},{"action":"invalid"},
+ {"id":"b","action":"duplicate"}
+]

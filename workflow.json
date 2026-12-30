@@ -1,0 +1,70 @@
+{
+  "name": "Offline ticket triage",
+  "nodes": [
+    {
+      "id": "89ec7a37-3626-4cb8-bf3b-fd19a16bc9fe",
+      "name": "Manual start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c27a0441-111e-4275-a0d5-9deec87cfa5f",
+      "name": "Sample tickets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{\"json\": {\"id\": \"a\", \"intent\": \"billing\", \"ageMinutes\": 29}}, {\"json\": {\"id\": \"b\", \"intent\": \"plans\", \"ageMinutes\": 30}}, {\"json\": {\"id\": \"c\", \"intent\": \"human_review\", \"ageMinutes\": 0}}, {\"json\": {\"id\": \"d\", \"intent\": \"clarify\", \"ageMinutes\": 0}}, {\"json\": {\"id\": \"a\", \"intent\": \"billing\", \"ageMinutes\": 40}}, {\"json\": {\"id\": \"e\", \"intent\": \"access\", \"ageMinutes\": -1}}, {\"json\": {\"id\": \"f\", \"intent\": \"unknown\", \"ageMinutes\": 8}}, {\"json\": {\"id\": \"\", \"intent\": \"plans\", \"ageMinutes\": 0}}, {\"json\": {\"id\": \"g\", \"intent\": \"plans\", \"ageMinutes\": \"5\"}}, {\"json\": {\"id\": \" b \", \"intent\": \"plans\", \"ageMinutes\": 1}}];"
+      }
+    },
+    {
+      "id": "acb1c448-d63a-4b67-986c-e9e86f7cfc58",
+      "name": "Assign queues",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node, Run Once for All Items\nconst seen = new Set();\nreturn $input.all().map(({json: ticket}) => {\n  const { id, intent, ageMinutes } = ticket;\n  if (typeof id !== 'string' || !id.trim() ||\n      !['human_review','clarify','billing','plans','access'].includes(intent) ||\n      !Number.isFinite(ageMinutes) || ageMinutes < 0) {\n    return {json: { action: 'invalid' }};\n  }\n  const key = id.trim();\n  if (seen.has(key)) return {json: {id: key, action: 'duplicate'}};\n  seen.add(key);\n  const priority = intent === 'human_review' || ageMinutes >= 30 ? 'high' : 'normal';\n  const queue = intent === 'clarify' ? 'intake' : intent;\n  return {json: {id: key, queue, priority, action: 'route'}};\n});\n"
+      }
+    }
+  ],
+  "connections": {
+    "Manual start": {
+      "main": [
+        [
+          {
+            "node": "Sample tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample tickets": {
+      "main": [
+        [
+          {
+            "node": "Assign queues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
